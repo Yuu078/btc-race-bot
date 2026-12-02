@@ -37,12 +37,14 @@ class ScheduleRunner {
   private stopped = false;
   private readonly sentParts = new Map<string, Step>();
 
-  hello(state: { hello: { warmup_bars?: number; symbols: { symbol: string; price_scale: number }[]; capital: { quote_units: string } } }): void {
+  hello(state: { hello: { warmup_bars?: number; symbols: { symbol: string; price_scale: number; qty_scale: number }[]; capital: { quote_units: string; quote_scale: number } } }): void {
     this.warmup = state.hello.warmup_bars ?? 0;
     const head = state.hello.symbols[0];
     if (head) {
       this.symbol = head.symbol;
-      this.scale = 10n ** BigInt(head.price_scale);
+      // A position's value in quote units is qty * price divided by
+      // 10^(qty_scale + price_scale - quote_scale): 10^7 for this market.
+      this.scale = 10n ** BigInt(head.qty_scale + head.price_scale - state.hello.capital.quote_scale);
     }
     this.startCash = BigInt(state.hello.capital.quote_units);
     this.peak = this.startCash;
